@@ -26,6 +26,7 @@ services:
     volumes:
       - ./logs:/app/logs
     environment:
+      TZ: Asia/Jakarta
       NODE_ENV: development
       PORT: 3000
       LOG_LEVEL: info
