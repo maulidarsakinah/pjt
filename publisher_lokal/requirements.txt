@@ -1,0 +1,2 @@
+# Cocokkan versi paho-mqtt dengan environment subscriber (publisher jalan di paho 1.x dan 2.x).
+paho-mqtt>=1.6.1,<3
