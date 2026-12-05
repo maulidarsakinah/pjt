@@ -70,5 +70,27 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  mqtt_lokal:
+    container_name: mqtt_lokal
+    build:
+      context: ..
+      dockerfile: mqtt_lokal/Dockerfile
+    ports:
+      - "127.0.0.1:${LOCAL_MQTT_PORT:-1883}:1883"
+    environment:
+      BROKER_HOST: 127.0.0.1
+      BROKER_PORT: 1883
+      TOPIC: ${MQTT_TOPIC:-data/flowmeter/bsolo/bs03}
+      SUB_TOPIC: ${MQTT_SUB_TOPIC:-data/flowmeter/bsolo/#}
+      PUBLISH_INTERVAL: ${PUBLISH_INTERVAL:-5}
+      DB_USER: pkl_app
+      DB_PASSWORD: ${LOCAL_DB_PASSWORD:-LocalApp_2026!}
+      DB_CONNECT_STRING: database:1521/FREEPDB1
+      ORACLE_TABLE_NAME: ${ORACLE_TABLE_NAME:-PKL_APP.tb_flow_lamongan}
+    depends_on:
+      database:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
   oracle-data:

@@ -100,19 +100,11 @@ class OracleForwarder:
             raise RuntimeError("oracledb tidak tersedia")
 
         # -----------------------------------------------------------------
-        # Inisialisasi THICK MODE -- wajib sebelum create_pool() kalau mau
-        # pakai thick mode. Cukup dipanggil sekali per proses.
+        # Inisialisasi THICK MODE jika instant_client_lib_dir diisi;
+        # jika kosong/null, gunakan thin mode (pure Python, tanpa Instant Client).
         # -----------------------------------------------------------------
-        if not _thick_mode_initialized:
-            lib_dir = self._config.get("instant_client_lib_dir")
-            if not lib_dir:
-                logger.critical(
-                    "Thick mode aktif tapi 'instant_client_lib_dir' belum diisi "
-                    "di config.yaml (section oracle). Wajib diisi path folder "
-                    "hasil extract Oracle Instant Client."
-                )
-                raise RuntimeError("instant_client_lib_dir belum dikonfigurasi")
-
+        lib_dir = self._config.get("instant_client_lib_dir")
+        if not _thick_mode_initialized and lib_dir:
             try:
                 oracledb.init_oracle_client(lib_dir=lib_dir)
                 _thick_mode_initialized = True
@@ -132,10 +124,10 @@ class OracleForwarder:
                         "dan pastikan Oracle Instant Client terpasang benar): %s", e,
                     )
                     raise
+        elif not lib_dir and not _thick_mode_initialized:
+            logger.info("Oracle thin mode aktif (tanpa Instant Client).")
 
-        # -----------------------------------------------------------------
-        # Buat connection pool seperti biasa, sekarang berjalan di atas thick mode.
-        # -----------------------------------------------------------------
+        mode = "thick" if _thick_mode_initialized else "thin"
         try:
             self._pool = oracledb.create_pool(
                 dsn=self._config["dsn"],
@@ -145,7 +137,7 @@ class OracleForwarder:
                 max=self._config.get("pool_max", 5),
                 increment=self._config.get("pool_increment", 1),
             )
-            logger.info("Oracle connection pool siap (dsn=%s, mode=thick).", self._config["dsn"])
+            logger.info("Oracle connection pool siap (dsn=%s, mode=%s).", self._config["dsn"], mode)
         except Exception as e:
             logger.critical("Gagal membuat Oracle connection pool: %s", e)
             raise
